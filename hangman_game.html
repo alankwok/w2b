@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hangman Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+        
+        .game-container {
+            text-align: center;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .word-display {
+            font-size: 2em;
+            letter-spacing: 10px;
+            margin: 20px 0;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .wrong-letters {
+            margin: 15px 0;
+            color: #d32f2f;
+            min-height: 25px;
+        }
+        
+        .guess-input {
+            margin: 15px 0;
+        }
+        
+        input[type="text"] {
+            padding: 10px;
+            font-size: 1em;
+            width: 50px;
+            text-align: center;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 1em;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        
+        button:hover {
+            background-color: #45a049;
+        }
+        
+        .hangman-drawing {
+            margin: 20px auto;
+            width: 200px;
+            height: 200px;
+        }
+        
+        .hangman-part {
+            position: absolute;
+            background-color: #333;
+        }
+        
+        .gallows {
+            position: relative;
+            width: 200px;
+            height: 200px;
+        }
+        
+        .status-message {
+            font-size: 1.2em;
+            margin: 15px 0;
+            min-height: 30px;
+            font-weight: bold;
+        }
+        
+        .win {
+            color: #4CAF50;
+        }
+        
+        .lose {
+            color: #d32f2f;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>Hangman Game</h1>
+        
+        <div class="hangman-drawing">
+            <div class="gallows">
+                <!-- Gallows structure -->
+                <div style="position:absolute; left:10px; top:0; width:180px; height:10px; background-color:#333;"></div> <!-- Top bar -->
+                <div style="position:absolute; left:10px; top:0; width:10px; height:200px; background-color:#333;"></div> <!-- Vertical bar -->
+                <div style="position:absolute; left:10px; top:190px; width:60px; height:10px; background-color:#333;"></div> <!-- Bottom bar -->
+                <div style="position:absolute; left:70px; top:0; width:10px; height:40px; background-color:#333;"></div> <!-- Rope -->
+                
+                <!-- Hangman parts (will be shown based on wrong guesses) -->
+                <div id="head" class="hangman-part hidden" style="left:65px; top:40px; width:20px; height:20px; border-radius:50%;"></div>
+                <div id="body" class="hangman-part hidden" style="left:70px; top:60px; width:10px; height:60px;"></div>
+                <div id="left-arm" class="hangman-part hidden" style="left:50px; top:70px; width:20px; height:10px;"></div>
+                <div id="right-arm" class="hangman-part hidden" style="left:80px; top:70px; width:20px; height:10px;"></div>
+                <div id="left-leg" class="hangman-part hidden" style="left:60px; top:120px; width:10px; height:30px;"></div>
+                <div id="right-leg" class="hangman-part hidden" style="left:80px; top:120px; width:10px; height:30px;"></div>
+            </div>
+        </div>
+        
+        <div class="word-display" id="wordDisplay">_ _ _ _ _</div>
+        
+        <div class="wrong-letters">
+            Wrong letters: <span id="wrongLetters"></span>
+        </div>
+        
+        <div class="guess-input">
+            <input type="text" id="letterInput" maxlength="1" placeholder="A" autofocus>
+            <button id="submitBtn">Guess</button>
+        </div>
+        
+        <div class="status-message" id="statusMessage"></div>
+        
+        <button id="restartBtn">Restart Game</button>
+    </div>
+
+    <script>
+        // Word list for the game
+        const words = [
+            'JAVASCRIPT', 'PYTHON', 'COMPUTER', 'PROGRAMMING', 'DEVELOPER',
+            'HANGMAN', 'WEBSITE', 'INTERNET', 'KEYBOARD', 'MONITOR',
+            'ALGORITHM', 'FUNCTION', 'VARIABLE', 'ARRAY', 'OBJECT',
+            'STRING', 'NUMBER', 'BOOLEAN', 'HTML', 'CSS'
+        ];
+        
+        // Game state variables
+        let selectedWord = '';
+        let guessedLetters = [];
+        let wrongLetters = [];
+        let maxWrongGuesses = 6;
+        
+        // DOM elements
+        const wordDisplayEl = document.getElementById('wordDisplay');
+        const wrongLettersEl = document.getElementById('wrongLetters');
+        const letterInputEl = document.getElementById('letterInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const statusMessageEl = document.getElementById('statusMessage');
+        const hangmanParts = [
+            document.getElementById('head'),
+            document.getElementById('body'),
+            document.getElementById('left-arm'),
+            document.getElementById('right-arm'),
+            document.getElementById('left-leg'),
+            document.getElementById('right-leg')
+        ];
+        
+        // Initialize the game
+        function initGame() {
+            // Select a random word
+            selectedWord = words[Math.floor(Math.random() * words.length)];
+            
+            // Reset game state
+            guessedLetters = [];
+            wrongLetters = [];
+            
+            // Update display
+            updateWordDisplay();
+            updateWrongLetters();
+            updateStatusMessage('');
+            hideAllHangmanParts();
+            
+            // Clear input and focus
+            letterInputEl.value = '';
+            letterInputEl.focus();
+        }
+        
+        // Update the word display with underscores and guessed letters
+        function updateWordDisplay() {
+            const display = selectedWord
+                .split('')
+                .map(letter => (guessedLetters.includes(letter) ? letter : '_'))
+                .join(' ');
+            wordDisplayEl.textContent = display;
+            
+            // Check for win
+            if (selectedWord.split('').every(letter => guessedLetters.includes(letter))) {
+                endGame(true);
+            }
+        }
+        
+        // Update the wrong letters display
+        function updateWrongLetters() {
+            wrongLettersEl.textContent = wrongLetters.join(', ');
+            
+            // Show hangman parts based on wrong guesses
+            for (let i = 0; i < wrongLetters.length; i++) {
+                hangmanParts[i].classList.remove('hidden');
+            }
+            
+            // Check for loss
+            if (wrongLetters.length >= maxWrongGuesses) {
+                endGame(false);
+            }
+        }
+        
+        // Hide all hangman parts
+        function hideAllHangmanParts() {
+            hangmanParts.forEach(part => part.classList.add('hidden'));
+        }
+        
+        // Update status message
+        function updateStatusMessage(message) {
+            statusMessageEl.textContent = message;
+        }
+        
+        // End the game (win or lose)
+        function endGame(isWin) {
+            letterInputEl.disabled = true;
+            submitBtn.disabled = true;
+            
+            if (isWin) {
+                statusMessageEl.textContent = 'Congratulations! You won!';
+                statusMessageEl.className = 'status-message win';
+            } else {
+                statusMessageEl.textContent = `Game Over! The word was: ${selectedWord}`;
+                statusMessageEl.className = 'status-message lose';
+            }
+        }
+        
+        // Handle letter guess
+        function handleGuess() {
+            const letter = letterInputEl.value.toUpperCase().trim();
+            
+            // Validate input
+            if (!letter || letter.length !== 1 || !/^[A-Z]$/.test(letter)) {
+                alert('Please enter a single letter (A-Z)');
+                return;
+            }
+            
+            // Check if letter was already guessed
+            if (guessedLetters.includes(letter) || wrongLetters.includes(letter)) {
+                alert('You already guessed that letter!');
+                return;
+            }
+            
+            // Process the guess
+            if (selectedWord.includes(letter)) {
+                guessedLetters.push(letter);
+                updateWordDisplay();
+            } else {
+                wrongLetters.push(letter);
+                updateWrongLetters();
+            }
+            
+            // Clear input and focus
+            letterInputEl.value = '';
+            letterInputEl.focus();
+        }
+        
+        // Event listeners
+        submitBtn.addEventListener('click', handleGuess);
+        
+        letterInputEl.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handleGuess();
+            }
+        });
+        
+        restartBtn.addEventListener('click', function() {
+            letterInputEl.disabled = false;
+            submitBtn.disabled = false;
+            statusMessageEl.className = 'status-message';
+            initGame();
+        });
+        
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
